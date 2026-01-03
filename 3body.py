@@ -1,0 +1,158 @@
+import numpy as np
+import math
+import random
+import matplotlib.pyplot as plt
+import matplotlib.animation as animation
+
+
+dt = 0.8
+G = 1
+
+def gravitation(positions,masses, num_bodies): 
+    a = np.zeros_like(positions)
+    for i in range(num_bodies):
+        for j in range(num_bodies):
+            if i == j:
+                continue
+            else:
+                r = positions[j] - positions[i]
+                epsilon = 1e-5
+                distance = max(np.linalg.norm(r),epsilon)
+                a[i] += r*G*masses[j]/distance**3
+    return(a)
+    
+def Euler_update(a, dt, velocities, positions): 
+    velocities += a * dt
+    positions += velocities * dt
+    return velocities, positions
+'''
+def Verlet_update(a, dt, velocities, positions):
+    new_positions += velocities * dt + 1/2 * a * dt**2
+    new_accelerations += 1/2 * ()
+    new
+'''
+
+
+def main():
+    style = input("Do you want Euler ('E') or Verlet ('V'): ")
+    fig = plt.figure(figsize=(10,5),facecolor='lightskyblue')
+    ax = fig.add_subplot()
+    mass1 = int(input("what is the mass of the 1st body: "))
+    mass2 = int(input("what is the mass of the 2nd body: "))
+    mass3 = int(input("what is the mass of the 3rd body: "))
+
+    positions = np.array([[0,0], [50,25], [50,80]], dtype = float)
+    velocities = np.array([[0,0], [0,0], [0,0]], dtype = float)
+    masses = np.array([mass1, mass2, mass3], dtype = float)
+    num_bodies = len(masses)
+
+    body1, = ax.plot([], [], marker='o',markersize = np.sqrt(mass1))
+    body2, = ax.plot([], [], marker='o', markersize = np.sqrt(mass2))
+    body3, = ax.plot([], [], marker='o', markersize = np.sqrt(mass3))
+    bodies = [body1, body2, body3]
+
+    ax.set_xlim(-200, 200)
+    ax.set_ylim(-200, 200)
+    ax.set_aspect('equal')
+
+    history = [positions.copy()]
+    trail_lines = [ax.plot([], [], linewidth=0.5, color ='black')[0] for _ in range(num_bodies)]
+
+    def animate(frame):
+        nonlocal positions, velocities, masses
+        a = gravitation(positions,masses, num_bodies)
+        if style == 'E':
+            velocities, positions = Euler_update(a, dt, velocities, positions)
+        elif style == 'V':
+            velocities, positions = Verlet_update(a, dt, velocities, positions)
+        for i in range(num_bodies):
+            bodies[i].set_data([positions[i,0]],[positions[i,1]])
+        history.append(positions.copy())
+        for i in range(num_bodies):
+            x_trail = [pos[i,0] for pos in history]
+            y_trail = [pos[i,1] for pos in history]
+            trail_lines[i].set_data(x_trail,y_trail)
+        return bodies + trail_lines
+    ani = animation.FuncAnimation(fig, animate, interval=50, blit=True,cache_frame_data=False)
+    plt.show()
+
+
+
+
+
+if __name__ == '__main__':
+    main()
+
+
+"""
+
+positions = np.array([[random.randint(0,100),random.randint(0,100)], [random.randint(0,100),random.randint(0,100)], [random.randint(0,100),random.randint(0,100)]], dtype = float)
+
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.animation as animation
+import math
+
+dt = 2.0
+G = 1
+p1 = np.array([0.0, 0.0])
+p2 = np.array([100.0, 100.0])
+p3 = np.array([50.0, 50.0])
+
+v1 = np.array([0.0, 0.0])
+v2 = np.array([0.0, 0.0])
+p3 = np.array([0.0, 0.0])
+
+def gravitation(p1, p2, mass1, mass2): 
+    r12 = p2 - p1 
+    distance = np.linalg.norm(r12) 
+    unit_vec = r12/distance 
+    force_mag = G * mass1 * mass2 / distance**2 
+    force = force_mag * unit_vec 
+    a1 = force / mass1 
+    a2 = -force / mass2 
+    return a1, a2
+    
+def update(p1, p2, v1, v2, a1, a2, mass1, mass2, dt): 
+    v1 = v1 + a1 * dt
+    v2 = v2 + a2 * dt
+    p1 = p1 + v1 * dt
+    p2 = p2 + v2 * dt
+    return p1, v1, p2, v2
+
+
+def main():
+    fig = plt.figure(figsize=(10,5),facecolor='lightskyblue')
+    ax = fig.add_subplot()
+    mass1 = int(input("what is the mass of the 1st body: "))
+    mass2 = int(input("what is the mass of the 2nd body: "))
+    mass2 = int(input("what is the mass of the 3rd body: "))
+    body1, = ax.plot([], [], marker='o',markersize = np.sqrt(mass1))
+    body2, = ax.plot([], [], marker='o', markersize = np.sqrt(mass2))
+    body3, = ax.plot([], [], marker='o', markersize = np.sqrt(mass3))
+
+    ax.set_xlim(-200, 200)
+    ax.set_ylim(-200, 200)
+    ax.set_aspect('equal')
+
+
+
+
+    def animate(frame):
+        global p1, p2, v1, v2
+        a1, a2 = gravitation(p1, p2, mass1, mass2)
+        p1, v1, p2, v2 = update(p1, p2, v1, v2, a1, a2, mass1, mass2, dt)
+        body1.set_data([p1[0]],[p1[1]])
+        body2.set_data([p2[0]],[p2[1]])
+        return body1, body2
+    ani = animation.FuncAnimation(fig, animate, interval=50, blit=True,cache_frame_data=False)
+    plt.show()
+
+
+
+
+
+if __name__ == '__main__':
+    main()
+
+""" 
