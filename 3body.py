@@ -5,8 +5,8 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 
 
-dt = 0.8
-G = 1
+dt = 0.01
+G = 100
 
 def gravitation(positions,masses, num_bodies): 
     a = np.zeros_like(positions)
@@ -25,16 +25,26 @@ def Euler_update(a, dt, velocities, positions):
     velocities += a * dt
     positions += velocities * dt
     return velocities, positions
-'''
-def Verlet_update(a, dt, velocities, positions):
-    new_positions += velocities * dt + 1/2 * a * dt**2
-    new_accelerations += 1/2 * ()
-    new
-'''
+
+
+def Verlet_update(a, dt, masses, velocities, positions, num_bodies):
+    a_old = a
+    positions = positions + velocities * dt + 1/2 * a_old * dt**2
+    a_new = gravitation(positions, masses, num_bodies)
+    velocities = velocities + 1/2 * dt * (a_old + a_new)
+    return velocities, positions, a_new
+
+def center_of_mass(masses, positions, num_bodies):
+    total_mass = np.sum(masses)
+    weighted_sum = np.zeros(2)
+    for i in range(num_bodies):
+        weighted_sum += masses[i] * positions[i]
+    return weighted_sum / total_mass
 
 
 def main():
     style = input("Do you want Euler ('E') or Verlet ('V'): ")
+    style = style.upper()
     fig = plt.figure(figsize=(10,5),facecolor='lightskyblue')
     ax = fig.add_subplot()
     mass1 = int(input("what is the mass of the 1st body: "))
@@ -45,10 +55,12 @@ def main():
     velocities = np.array([[0,0], [0,0], [0,0]], dtype = float)
     masses = np.array([mass1, mass2, mass3], dtype = float)
     num_bodies = len(masses)
+    com = np.array([0,0],dtype = float)
 
     body1, = ax.plot([], [], marker='o',markersize = np.sqrt(mass1))
     body2, = ax.plot([], [], marker='o', markersize = np.sqrt(mass2))
     body3, = ax.plot([], [], marker='o', markersize = np.sqrt(mass3))
+    com_marker, = ax.plot([],[], color = 'black', marker = 'o', markersize=2)
     bodies = [body1, body2, body3]
 
     ax.set_xlim(-200, 200)
@@ -57,14 +69,17 @@ def main():
 
     history = [positions.copy()]
     trail_lines = [ax.plot([], [], linewidth=0.5, color ='black')[0] for _ in range(num_bodies)]
+    a = gravitation(positions,masses, num_bodies)
 
     def animate(frame):
-        nonlocal positions, velocities, masses
-        a = gravitation(positions,masses, num_bodies)
+        nonlocal positions, velocities, masses, a
         if style == 'E':
+            a = gravitation(positions,masses, num_bodies)
             velocities, positions = Euler_update(a, dt, velocities, positions)
         elif style == 'V':
-            velocities, positions = Verlet_update(a, dt, velocities, positions)
+            velocities, positions, a = Verlet_update(a, dt, masses, velocities, positions, num_bodies)
+        com_pos = center_of_mass(masses, positions, num_bodies)
+        com_marker.set_data([com_pos[0]], [com_pos[1]])
         for i in range(num_bodies):
             bodies[i].set_data([positions[i,0]],[positions[i,1]])
         history.append(positions.copy())
@@ -72,7 +87,7 @@ def main():
             x_trail = [pos[i,0] for pos in history]
             y_trail = [pos[i,1] for pos in history]
             trail_lines[i].set_data(x_trail,y_trail)
-        return bodies + trail_lines
+        return bodies + trail_lines + [com_marker]
     ani = animation.FuncAnimation(fig, animate, interval=50, blit=True,cache_frame_data=False)
     plt.show()
 
