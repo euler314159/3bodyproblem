@@ -34,6 +34,15 @@ def Verlet_update(a, dt, masses, velocities, positions, num_bodies):
     velocities = velocities + 1/2 * dt * (a_old + a_new)
     return velocities, positions, a_new
 
+def kinetic_potential(positions, num_bodies, masses, velocities):
+    kinetic, potential = 0.0, 0.0 
+    for i in range(num_bodies):
+        kinetic += 0.5 * masses[i] * np.dot(velocities[i], velocities[i])
+        for j in range(i+1, num_bodies):
+            r = np.linalg.norm(positions[j] - positions[i])
+            potential -= G*masses[i]*masses[j]/r
+    return kinetic, potential
+
 def center_of_mass(masses, positions, num_bodies):
     total_mass = np.sum(masses)
     weighted_sum = np.zeros(2)
@@ -45,17 +54,33 @@ def center_of_mass(masses, positions, num_bodies):
 def main():
     style = input("Do you want Euler ('E') or Verlet ('V'): ")
     style = style.upper()
-    fig = plt.figure(figsize=(10,5),facecolor='lightskyblue')
-    ax = fig.add_subplot()
     mass1 = int(input("what is the mass of the 1st body: "))
     mass2 = int(input("what is the mass of the 2nd body: "))
     mass3 = int(input("what is the mass of the 3rd body: "))
 
-    positions = np.array([[0,0], [50,25], [50,80]], dtype = float)
-    velocities = np.array([[0,0], [0,0], [0,0]], dtype = float)
+    #create initial information
+    positions = np.array([[0,0], [50,0], [25,50*np.sqrt(3)/2]], dtype = float)
+    velocities = np.array([[0,0.5], [0,-0.5], [-0.5,0]], dtype = float)
     masses = np.array([mass1, mass2, mass3], dtype = float)
     num_bodies = len(masses)
-    com = np.array([0,0],dtype = float)
+    kin_history = []
+    pot_history = []
+    tot_history = []
+
+    #create new sub-plot to graph Kinetic and Potential Energy
+    fig = plt.figure(figsize=(12,5))
+    ax = fig.add_subplot(121)      # motion
+    axE = fig.add_subplot(122)     # energy
+
+    line_K, = axE.plot([], [], label="Kinetic")
+    line_U, = axE.plot([], [], label="Potential")
+    line_E, = axE.plot([], [], label="Total")
+
+    
+    axE.set_xlabel("Time step")
+    axE.set_ylabel("Energy")
+    axE.legend()
+    axE.grid(True)
 
     body1, = ax.plot([], [], marker='o',markersize = np.sqrt(mass1))
     body2, = ax.plot([], [], marker='o', markersize = np.sqrt(mass2))
@@ -80,6 +105,24 @@ def main():
             velocities, positions, a = Verlet_update(a, dt, masses, velocities, positions, num_bodies)
         com_pos = center_of_mass(masses, positions, num_bodies)
         com_marker.set_data([com_pos[0]], [com_pos[1]])
+
+        K, U = kinetic_potential(positions, num_bodies, masses, velocities)
+        kin_history.append(K)
+        pot_history.append(U)
+        tot_history.append(K+U)
+
+        t = np.arange(len(kin_history))
+
+        line_K.set_data(t, kin_history)
+        line_U.set_data(t, pot_history)
+        line_E.set_data(t, tot_history)
+
+        axE.set_xlim(0,len(kin_history))
+        all_energy = kin_history + pot_history
+        axE.set_ylim(min(all_energy)*1.1, max(all_energy)*1.1)
+
+
+
         for i in range(num_bodies):
             bodies[i].set_data([positions[i,0]],[positions[i,1]])
         history.append(positions.copy())
@@ -87,7 +130,7 @@ def main():
             x_trail = [pos[i,0] for pos in history]
             y_trail = [pos[i,1] for pos in history]
             trail_lines[i].set_data(x_trail,y_trail)
-        return bodies + trail_lines + [com_marker]
+        return bodies + trail_lines + [com_marker,line_K,line_U,line_E]
     ani = animation.FuncAnimation(fig, animate, interval=50, blit=True,cache_frame_data=False)
     plt.show()
 
